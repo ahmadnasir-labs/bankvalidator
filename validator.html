@@ -322,7 +322,15 @@ tr.unresolved{background:var(--err-bg)}
    - a Cloudflare Worker:   https://name.subdomain.workers.dev
    - an Apps Script web app: https://script.google.com/macros/s/XXXX/exec
    ============================================================ */
-const PROXY_URL = "https://ahmadnaseer--f95c5706694a11f19a1b1607ee4eb77e.web.val.run";
+const PROXY_URL = "https://bankvalidator-proxy.elnasirahmadmuhammad1992.workers.dev";
+const PROXY_FALLBACK = "https://ahmadnaseer--f95c5706694a11f19a1b1607ee4eb77e.web.val.run"; /* old Val Town address: used only if the main one fails (Val Town closes 10 Jan 2027) */
+async function proxyGet(qs){
+  try{
+    const r = await fetch(PROXY_URL.replace(/\/$/,"") + qs);
+    if(r.status < 500) return r;
+  }catch(e){}
+  return fetch(PROXY_FALLBACK.replace(/\/$/,"") + qs);
+}
 
 /* Fallback bank list (used only if the live Paystack list can't load).
    Codes are Paystack codes — note Stanbic IBTC is 221 (NOT the CBN 039),
@@ -444,7 +452,7 @@ async function loadBanks(){
   try{ const c=JSON.parse(localStorage.getItem(LS_BANKS)||"null"); if(Array.isArray(c)&&c.length){ BANKS=c; populateBanks(); } }catch(e){}
   if(PROXY_URL.indexOf("PASTE_")===0) return;
   try{
-    const res=await fetch(PROXY_URL.replace(/\/$/,"")+"?action=banks");
+    const res=await proxyGet("?action=banks");
     const data=await res.json();
     if(data && data.status && Array.isArray(data.data)){
       const seen=new Set(), arr=[];
@@ -491,8 +499,8 @@ function bind(){
 // ---------- resolve via proxy ----------
 async function resolveAccount(acct, code){
   if(PROXY_URL.indexOf("PASTE_")===0) throw new Error("Validator not set up yet (PROXY_URL missing).");
-  const url = PROXY_URL.replace(/\/$/,"") + "?action=resolve&account_number="+encodeURIComponent(acct)+"&bank_code="+encodeURIComponent(code);
-  const res = await fetch(url);
+  const qs = "?action=resolve&account_number="+encodeURIComponent(acct)+"&bank_code="+encodeURIComponent(code);
+  const res = await proxyGet(qs);
   const data = await res.json();
   if(data && data.status && data.data && data.data.account_name) return data.data.account_name;
   throw new Error((data && data.message) ? data.message : "Could not resolve this account");
