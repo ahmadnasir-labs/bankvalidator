@@ -1,5 +1,5 @@
 // Bank Account Validator - offline shell cache
-const CACHE = "cbd-validator-v15";
+const CACHE = "cbd-validator-v16";
 const SHELL = [
   "validator.html",
   "manifest.webmanifest",
